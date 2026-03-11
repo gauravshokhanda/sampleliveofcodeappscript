@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Marketing Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a22;
+      --surface2: #1e2430;
+      --border: #2a3040;
+      --accent: #4f8ef7;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #e8ecf2;
+      --muted: #6b7a95;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Mesh background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(79,142,247,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,58,237,0.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      padding: 0 24px 28px;
+      letter-spacing: -0.5px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .logo span { color: var(--accent); }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 24px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 0;
+      transition: color 0.2s, background 0.2s;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(79,142,247,0.07); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* ── Main ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #3a78e8; transform: translateY(-1px); }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+
+    .content { padding: 32px; flex: 1; overflow-y: auto; }
+
+    /* ── Views ── */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.3s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 60px; height: 60px;
+      border-radius: 0 var(--radius) 0 60px;
+      opacity: 0.12;
+    }
+    .kpi-card:nth-child(1)::after { background: #4f8ef7; }
+    .kpi-card:nth-child(2)::after { background: #22c55e; }
+    .kpi-card:nth-child(3)::after { background: #f59e0b; }
+    .kpi-card:nth-child(4)::after { background: #7c3aed; }
+
+    .kpi-label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+    .kpi-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 6px; }
+    .kpi-delta { font-size: 12px; font-weight: 500; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-header h3 { font-size: 14px; font-weight: 600; }
+
+    .search-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      width: 200px;
+      transition: border-color 0.2s;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 12px 22px;
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(79,142,247,0.04); }
+    tbody td { padding: 13px 22px; font-size: 13.5px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .badge-blue   { background: rgba(79,142,247,0.15); color: #4f8ef7; }
+    .badge-green  { background: rgba(34,197,94,0.15);  color: #22c55e; }
+    .badge-yellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .badge-red    { background: rgba(239,68,68,0.15);  color: #ef4444; }
+
+    /* ── Form View ── */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 680px;
+    }
+    .form-card h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .form-card p { font-size: 13.5px; color: var(--muted); margin-bottom: 28px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .form-group { display: flex; flex-direction: column; gap: 7px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+    }
+    select option { background: var(--surface2); }
+    textarea { resize: vertical; min-height: 90px; }
+
+    .form-actions { display: flex; gap: 12px; margin-top: 24px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--green);
+      color: #fff;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(.34,1.56,.64,1);
+      z-index: 999;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { background: var(--red); }
+
+    /* Loading spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .empty svg { width: 48px; height: 48px; margin: 0 auto 14px; display: block; opacity: 0.3; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">Mkt<span>.</span>Board</div>
+    <div class="nav-item active" onclick="switchView('dashboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="switchView('submit', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Submit Entry
+    </div>
+    <div class="nav-item" onclick="switchView('records', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      All Records
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title" id="pageTitle">Dashboard Overview</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="loadData()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 109 9"/><polyline points="3 12 3 6 9 6"/></svg>
+          Refresh
+        </button>
+        <button class="btn btn-primary" onclick="switchView('submit', document.querySelector('.nav-item:nth-child(3)'))">+ New Entry</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Dashboard View -->
+      <div class="view active" id="view-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Entries</div>
+            <div class="kpi-value" id="kpi-total">—</div>
+            <div class="kpi-delta up" id="kpi-total-delta">Loading…</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Budget</div>
+            <div class="kpi-value" id="kpi-budget">—</div>
+            <div class="kpi-delta up">Across all campaigns</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Leads</div>
+            <div class="kpi-value" id="kpi-leads">—</div>
+            <div class="kpi-delta up">All time</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg. Conv. Rate</div>
+            <div class="kpi-value" id="kpi-conv">—</div>
+            <div class="kpi-delta">Across entries</div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Recent Entries</h3>
+          </div>
+          <div id="recentTable">
+            <div class="empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+              No data yet. Submit an entry to get started.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit View -->
+      <div class="view" id="view-submit">
+        <div class="form-card">
+          <h2>New Marketing Entry</h2>
+          <p>Fill in the details below. Data will be saved directly to the shared Google Sheet.</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Campaign Name</label>
+              <input type="text" id="f-campaign" placeholder="e.g. Summer Sale Q3"/>
+            </div>
+            <div class="form-group">
+              <label>Channel</label>
+              <select id="f-channel">
+                <option value="">Select channel…</option>
+                <option>Google Ads</option>
+                <option>Meta Ads</option>
+                <option>Email</option>
+                <option>SEO</option>
+                <option>LinkedIn</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Budget Spent (₹)</label>
+              <input type="number" id="f-budget" placeholder="e.g. 25000"/>
+            </div>
+            <div class="form-group">
+              <label>Leads Generated</label>
+              <input type="number" id="f-leads" placeholder="e.g. 120"/>
+            </div>
+            <div class="form-group">
+              <label>Conversions</label>
+              <input type="number" id="f-conv" placeholder="e.g. 18"/>
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="f-status">
+                <option value="">Select status…</option>
+                <option>Active</option>
+                <option>Paused</option>
+                <option>Completed</option>
+                <option>Draft</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Notes</label>
+              <textarea id="f-notes" placeholder="Any additional context or observations…"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" id="submitBtn" onclick="submitEntry()">
+              <span id="submitLabel">Submit Entry</span>
+              <div class="spinner" id="submitSpinner"></div>
+            </button>
+            <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records View -->
+      <div class="view" id="view-records">
+        <div class="table-card">
+          <div class="table-header">
+            <h3>All Records</h3>
+            <input class="search-input" type="text" placeholder="Search campaigns…" oninput="filterTable(this.value)"/>
+          </div>
+          <div id="allRecordsTable">
+            <div class="empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+              Loading records…
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let allData = [];
+
+  // ── Navigation ──
+  function switchView(name, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    el.classList.add('active');
+    const titles = { dashboard: 'Dashboard Overview', submit: 'Submit New Entry', records: 'All Records' };
+    document.getElementById('pageTitle').textContent = titles[name];
+    if (name === 'records') renderAllTable(allData);
+  }
+
+  // ── Load Data from Apps Script ──
+  function loadData() {
+    // In real deployment: google.script.run.withSuccessHandler(onDataLoaded).getSheetData();
+    // For demo, using mock data:
+    const mock = [
+      { date: '2025-03-01', campaign: 'Summer Sale Q3', channel: 'Google Ads',  budget: 45000, leads: 320, conv: 28, status: 'Active',    notes: 'Strong CTR' },
+      { date: '2025-03-03', campaign: 'Brand Awareness', channel: 'Meta Ads',   budget: 30000, leads: 180, conv: 14, status: 'Paused',    notes: '' },
+      { date: '2025-03-05', campaign: 'Product Launch',  channel: 'Email',      budget: 8000,  leads: 95,  conv: 22, status: 'Completed', notes: 'High open rate' },
+      { date: '2025-03-07', campaign: 'SEO Boost',       channel: 'SEO',        budget: 15000, leads: 210, conv: 31, status: 'Active',    notes: 'Blog content push' },
+      { date: '2025-03-09', campaign: 'B2B Outreach',    channel: 'LinkedIn',   budget: 22000, leads: 67,  conv: 9,  status: 'Active',    notes: '' },
+    ];
+    onDataLoaded(mock);
+  }
+
+  function onDataLoaded(rows) {
+    allData = rows;
+    updateKPIs(rows);
+    renderRecentTable(rows.slice(-5).reverse());
+    renderAllTable(rows);
+  }
+
+  // ── KPIs ──
+  function updateKPIs(rows) {
+    document.getElementById('kpi-total').textContent  = rows.length;
+    document.getElementById('kpi-total-delta').textContent = rows.length + ' total entries';
+    const budget = rows.reduce((s, r) => s + (+r.budget || 0), 0);
+    document.getElementById('kpi-budget').textContent = '₹' + budget.toLocaleString('en-IN');
+    const leads  = rows.reduce((s, r) => s + (+r.leads  || 0), 0);
+    document.getElementById('kpi-leads').textContent  = leads.toLocaleString('en-IN');
+    const avgConv = rows.length
+      ? (rows.reduce((s, r) => s + ((+r.conv / (+r.leads || 1)) * 100), 0) / rows.length).toFixed(1)
+      : '0';
+    document.getElementById('kpi-conv').textContent = avgConv + '%';
+  }
+
+  // ── Render Tables ──
+  function statusBadge(s) {
+    const map = { Active: 'badge-green', Paused: 'badge-yellow', Completed: 'badge-blue', Draft: 'badge-red' };
+    return `<span class="badge ${map[s] || 'badge-blue'}">${s}</span>`;
+  }
+
+  function renderRecentTable(rows) {
+    if (!rows.length) return;
+    const html = `<table>
+      <thead><tr><th>Date</th><th>Campaign</th><th>Channel</th><th>Budget</th><th>Leads</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${r.campaign}</strong></td>
+          <td>${r.channel}</td>
+          <td>₹${(+r.budget).toLocaleString('en-IN')}</td>
+          <td>${r.leads}</td>
+          <td>${statusBadge(r.status)}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+    document.getElementById('recentTable').innerHTML = html;
+  }
+
+  function renderAllTable(rows) {
+    if (!rows.length) {
+      document.getElementById('allRecordsTable').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>No records found.</div>';
+      return;
+    }
+    const html = `<table>
+      <thead><tr><th>Date</th><th>Campaign</th><th>Channel</th><th>Budget</th><th>Leads</th><th>Conv.</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${r.campaign}</strong></td>
+          <td>${r.channel}</td>
+          <td>₹${(+r.budget).toLocaleString('en-IN')}</td>
+          <td>${r.leads}</td>
+          <td>${r.conv}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td style="color:var(--muted);font-size:12.5px">${r.notes || '—'}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+    document.getElementById('allRecordsTable').innerHTML = html;
+  }
+
+  function filterTable(q) {
+    const filtered = allData.filter(r =>
+      r.campaign.toLowerCase().includes(q.toLowerCase()) ||
+      r.channel.toLowerCase().includes(q.toLowerCase())
+    );
+    renderAllTable(filtered);
+  }
+
+  // ── Submit Entry ──
+  function submitEntry() {
+    const campaign = document.getElementById('f-campaign').value.trim();
+    const channel  = document.getElementById('f-channel').value;
+    const budget   = document.getElementById('f-budget').value;
+    const leads    = document.getElementById('f-leads').value;
+    const conv     = document.getElementById('f-conv').value;
+    const status   = document.getElementById('f-status').value;
+    const notes    = document.getElementById('f-notes').value.trim();
+
+    if (!campaign || !channel || !budget || !status) {
+      showToast('Please fill in all required fields.', true); return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    document.getElementById('submitLabel').textContent = 'Saving…';
+    document.getElementById('submitSpinner').style.display = 'block';
+
+    const row = {
+      date: new Date().toISOString().slice(0, 10),
+      campaign, channel, budget: +budget, leads: +leads, conv: +conv, status, notes
+    };
+
+    // Real deployment:
+    // google.script.run
+    //   .withSuccessHandler(() => onSubmitSuccess(row))
+    //   .withFailureHandler(e => onSubmitError(e))
+    //   .appendRow(row);
+
+    // Demo: simulate
+    setTimeout(() => onSubmitSuccess(row), 1000);
+  }
+
+  function onSubmitSuccess(row) {
+    allData.push(row);
+    updateKPIs(allData);
+    renderRecentTable(allData.slice(-5).reverse());
+    clearForm();
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('submitLabel').textContent = 'Submit Entry';
+    document.getElementById('submitSpinner').style.display = 'none';
+    showToast('✓ Entry saved to Google Sheet!');
+  }
+
+  function onSubmitError(e) {
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('submitLabel').textContent = 'Submit Entry';
+    document.getElementById('submitSpinner').style.display = 'none';
+    showToast('Error saving entry. Please try again.', true);
+  }
+
+  function clearForm() {
+    ['f-campaign','f-channel','f-budget','f-leads','f-conv','f-status','f-notes']
+      .forEach(id => document.getElementById(id).value = '');
+  }
+
+  // ── Toast ──
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // Init
+  loadData();
+</script>
+</body>
+</html>
